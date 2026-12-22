@@ -1,0 +1,108 @@
+mixed-port: 17890
+allow-lan: false
+mode: rule
+log-level: info
+ipv6: false
+
+proxies:
+  - name: 美国 · HY2 主用
+    type: hysteria2
+    server: YOUR_US_VPS_IP
+    port: 443
+    password: YOUR_US_HY2_PASSWORD
+    sni: www.bing.com
+    fingerprint: YOUR_US_CERT_SHA256_HEX
+    alpn:
+      - h3
+    udp: true
+    up: 30 Mbps
+    down: 100 Mbps
+
+  - name: 美国 · VLESS 备用
+    type: vless
+    server: YOUR_US_VPS_IP
+    port: 443
+    uuid: YOUR_US_VLESS_UUID
+    network: tcp
+    tls: true
+    udp: true
+    flow: xtls-rprx-vision
+    servername: www.microsoft.com
+    client-fingerprint: chrome
+    skip-cert-verify: false
+    reality-opts:
+      public-key: YOUR_US_REALITY_PUBKEY
+      short-id: YOUR_US_REALITY_SID
+
+  - name: 日本 · 东京 · HY2 主用
+    type: hysteria2
+    server: YOUR_JP_VPS_IP
+    port: 443
+    password: YOUR_JP_HY2_PASSWORD
+    sni: www.bing.com
+    fingerprint: YOUR_JP_CERT_SHA256_HEX
+    alpn:
+      - h3
+    udp: true
+    up: 30 Mbps
+    down: 100 Mbps
+
+  - name: 日本 · 东京 · VLESS 备用
+    type: vless
+    server: YOUR_JP_VPS_IP
+    port: 443
+    uuid: YOUR_JP_VLESS_UUID
+    network: tcp
+    tls: true
+    udp: true
+    flow: xtls-rprx-vision
+    servername: www.microsoft.com
+    client-fingerprint: chrome
+    skip-cert-verify: false
+    reality-opts:
+      public-key: YOUR_JP_REALITY_PUBKEY
+      short-id: YOUR_JP_REALITY_SID
+
+proxy-groups:
+  - name: PROXY
+    type: select
+    proxies:
+      - 东京自动
+      - 日本 · 东京 · HY2 主用
+      - 日本 · 东京 · VLESS 备用
+      - 美国 · HY2 主用
+      - 美国 · VLESS 备用
+      - DIRECT
+
+  - name: 东京自动
+    type: fallback
+    proxies:
+      - 日本 · 东京 · HY2 主用
+      - 日本 · 东京 · VLESS 备用
+    url: https://www.gstatic.com/generate_204
+    interval: 300
+    lazy: true
+
+  - name: ChatGPT
+    type: select
+    proxies:
+      - PROXY
+      - 日本 · 东京 · HY2 主用
+      - 日本 · 东京 · VLESS 备用
+      - 美国 · HY2 主用
+      - 美国 · VLESS 备用
+
+rules:
+  - GEOIP,PRIVATE,DIRECT,no-resolve
+  - IP-CIDR,YOUR_US_VPS_IP/32,DIRECT,no-resolve
+  - IP-CIDR,YOUR_JP_VPS_IP/32,DIRECT,no-resolve
+  - DOMAIN,api.deepseek.com,DIRECT
+  - DOMAIN-SUFFIX,chatgpt.com,ChatGPT
+  - DOMAIN-SUFFIX,openai.com,ChatGPT
+  - DOMAIN-SUFFIX,oaistatic.com,ChatGPT
+  - DOMAIN-SUFFIX,oaiusercontent.com,ChatGPT
+  - DOMAIN-SUFFIX,auth0.com,ChatGPT
+  - DOMAIN-SUFFIX,challenges.cloudflare.com,ChatGPT
+  - GEOSITE,cn,DIRECT
+  - GEOIP,CN,DIRECT,no-resolve
+  - MATCH,PROXY

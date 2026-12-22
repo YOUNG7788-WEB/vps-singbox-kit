@@ -1,0 +1,23 @@
+# Private keys, certs, and generated client outputs
+*.pem
+*.key
+*.crt
+*.p12
+*.png
+*.html
+*secret*
+*client-info*
+known_hosts
+
+# Real configs (only *.example.* templates may be committed)
+*.yaml
+*.yml
+!*.example.yaml
+*.json
+!*.example.json
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
