@@ -20,9 +20,13 @@
       "listen_port": 443,
       "users": [
         {
-          "name": "default",
-          "uuid": "REPLACE_WITH_UUID",
+          "name": "desktop",
+          "uuid": "REPLACE_WITH_DESKTOP_UUID",
           "flow": "xtls-rprx-vision"
+        },
+        {
+          "name": "mobile-compat",
+          "uuid": "REPLACE_WITH_MOBILE_UUID"
         }
       ],
       "tls": {
@@ -52,6 +56,28 @@
           "password": "REPLACE_WITH_STRONG_PASSWORD"
         }
       ],
+      "tls": {
+        "enabled": true,
+        "certificate_path": "/etc/sing-box/hy2.crt",
+        "key_path": "/etc/sing-box/hy2.key"
+      },
+      "masquerade": "https://www.bing.com"
+    },
+    {
+      "type": "hysteria2",
+      "tag": "hy2-hop-in",
+      "listen": "::",
+      "listen_port": 24433,
+      "users": [
+        {
+          "name": "default",
+          "password": "REPLACE_WITH_STRONG_PASSWORD"
+        }
+      ],
+      "obfs": {
+        "type": "salamander",
+        "password": "REPLACE_WITH_OBFS_PASSWORD"
+      },
       "tls": {
         "enabled": true,
         "certificate_path": "/etc/sing-box/hy2.crt",

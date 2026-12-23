@@ -4,50 +4,45 @@ mode: rule
 log-level: info
 ipv6: false
 
+dns:
+  enable: true
+  ipv6: false
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  fake-ip-filter:
+    - "*.lan"
+    - "*.local"
+    - "localhost.ptlogin2.qq.com"
+    - "+.msftconnecttest.com"
+    - "+.msftncsi.com"
+  respect-rules: true
+  default-nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+  proxy-server-nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+  nameserver:
+    - https://dns.alidns.com/dns-query
+    - https://doh.pub/dns-query
+
 proxies:
-  - name: 美国 · HY2 主用
-    type: hysteria2
-    server: YOUR_US_VPS_IP
-    port: 443
-    password: YOUR_US_HY2_PASSWORD
-    sni: www.bing.com
-    fingerprint: YOUR_US_CERT_SHA256_HEX
-    alpn:
-      - h3
-    udp: true
-    up: 30 Mbps
-    down: 100 Mbps
-
-  - name: 美国 · VLESS 备用
-    type: vless
-    server: YOUR_US_VPS_IP
-    port: 443
-    uuid: YOUR_US_VLESS_UUID
-    network: tcp
-    tls: true
-    udp: true
-    flow: xtls-rprx-vision
-    servername: www.microsoft.com
-    client-fingerprint: chrome
-    skip-cert-verify: false
-    reality-opts:
-      public-key: YOUR_US_REALITY_PUBKEY
-      short-id: YOUR_US_REALITY_SID
-
-  - name: 日本 · 东京 · HY2 主用
+  - name: 日本 · AWS 东京 · HY2 跳跃
     type: hysteria2
     server: YOUR_JP_VPS_IP
-    port: 443
+    port: 24433
+    ports: 20000-40000
+    hop-interval: 30
     password: YOUR_JP_HY2_PASSWORD
+    obfs: salamander
+    obfs-password: YOUR_JP_OBFS_PASSWORD
     sni: www.bing.com
     fingerprint: YOUR_JP_CERT_SHA256_HEX
     alpn:
       - h3
     udp: true
-    up: 30 Mbps
-    down: 100 Mbps
 
-  - name: 日本 · 东京 · VLESS 备用
+  - name: 日本 · AWS 东京 · VLESS 备用
     type: vless
     server: YOUR_JP_VPS_IP
     port: 443
@@ -63,34 +58,88 @@ proxies:
       public-key: YOUR_JP_REALITY_PUBKEY
       short-id: YOUR_JP_REALITY_SID
 
+  - name: 美国 · 俄勒冈 · HY2 跳跃
+    type: hysteria2
+    server: YOUR_US_VPS_IP
+    port: 24433
+    ports: 20000-40000
+    hop-interval: 30
+    password: YOUR_US_HY2_PASSWORD
+    obfs: salamander
+    obfs-password: YOUR_US_OBFS_PASSWORD
+    sni: www.bing.com
+    fingerprint: YOUR_US_CERT_SHA256_HEX
+    alpn:
+      - h3
+    udp: true
+
+  - name: 美国 · 俄勒冈 · VLESS 备用
+    type: vless
+    server: YOUR_US_VPS_IP
+    port: 443
+    uuid: YOUR_US_VLESS_UUID
+    network: tcp
+    tls: true
+    udp: true
+    flow: xtls-rprx-vision
+    servername: www.microsoft.com
+    client-fingerprint: chrome
+    skip-cert-verify: false
+    reality-opts:
+      public-key: YOUR_US_REALITY_PUBKEY
+      short-id: YOUR_US_REALITY_SID
+
 proxy-groups:
   - name: PROXY
     type: select
     proxies:
+      - 智能优选
       - 东京自动
-      - 日本 · 东京 · HY2 主用
-      - 日本 · 东京 · VLESS 备用
-      - 美国 · HY2 主用
-      - 美国 · VLESS 备用
+      - 美国自动
+      - 日本 · AWS 东京 · HY2 跳跃
+      - 日本 · AWS 东京 · VLESS 备用
+      - 美国 · 俄勒冈 · HY2 跳跃
+      - 美国 · 俄勒冈 · VLESS 备用
       - DIRECT
+
+  - name: 智能优选
+    type: url-test
+    proxies:
+      - 日本 · AWS 东京 · HY2 跳跃
+      - 日本 · AWS 东京 · VLESS 备用
+      - 美国 · 俄勒冈 · HY2 跳跃
+      - 美国 · 俄勒冈 · VLESS 备用
+    url: https://www.gstatic.com/generate_204
+    interval: 180
+    tolerance: 150
+    lazy: false
 
   - name: 东京自动
     type: fallback
     proxies:
-      - 日本 · 东京 · HY2 主用
-      - 日本 · 东京 · VLESS 备用
+      - 日本 · AWS 东京 · HY2 跳跃
+      - 日本 · AWS 东京 · VLESS 备用
     url: https://www.gstatic.com/generate_204
-    interval: 300
-    lazy: true
+    interval: 120
+    lazy: false
+
+  - name: 美国自动
+    type: fallback
+    proxies:
+      - 美国 · 俄勒冈 · HY2 跳跃
+      - 美国 · 俄勒冈 · VLESS 备用
+    url: https://www.gstatic.com/generate_204
+    interval: 120
+    lazy: false
 
   - name: ChatGPT
     type: select
     proxies:
+      - 美国自动
+      - 美国 · 俄勒冈 · HY2 跳跃
+      - 美国 · 俄勒冈 · VLESS 备用
+      - 东京自动
       - PROXY
-      - 日本 · 东京 · HY2 主用
-      - 日本 · 东京 · VLESS 备用
-      - 美国 · HY2 主用
-      - 美国 · VLESS 备用
 
 rules:
   - GEOIP,PRIVATE,DIRECT,no-resolve

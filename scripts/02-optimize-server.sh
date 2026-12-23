@@ -4,7 +4,7 @@ set -euo pipefail
 # One-click network & security hardening for proxy VPS (Debian 12/13 & Ubuntu 22/24/26):
 # - BBR + fq + 16MB/32MB UDP/TCP buffers + MTU probing + TFO
 # - Automatic 512M/1G swapfile (vm.swappiness=10) to prevent OOM on 512MB-1GB RAM VPS
-# - UFW firewall allowing ONLY 22/tcp, 443/tcp, 443/udp
+# - UFW firewall allowing ONLY 22/tcp, 443/tcp, 443/udp, and optional UDP port-hopping range
 # - fail2ban (systemd backend for sshd)
 # - unattended-upgrades automatic security patching
 
@@ -19,6 +19,7 @@ export DEBIAN_FRONTEND=noninteractive
 UDP_BUF_BYTES="${UDP_BUF_BYTES:-16777216}"
 SSH_PORT="${SSH_PORT:-22}"
 SWAP_SIZE="${SWAP_SIZE:-}"
+HY2_HOP_RANGE="${HY2_HOP_RANGE:-20000:40000}"
 
 echo "=== [1/5] Tuning kernel network stack (BBR + fq + UDP/TCP buffers + MTU probing) ==="
 modprobe tcp_bbr 2>/dev/null || true
@@ -65,12 +66,15 @@ echo "=== [3/5] Installing ufw, fail2ban, and unattended-upgrades ==="
 apt-get update -qq
 apt-get install -y -qq ufw fail2ban unattended-upgrades >/dev/null
 
-echo "=== [4/5] Enabling UFW firewall (only ${SSH_PORT}/tcp, 443/tcp, 443/udp) ==="
+echo "=== [4/5] Enabling UFW firewall (${SSH_PORT}/tcp, 443/tcp, 443/udp, and optional UDP hop range) ==="
 ufw default deny incoming >/dev/null
 ufw default allow outgoing >/dev/null
 ufw allow "${SSH_PORT}/tcp" >/dev/null
 ufw allow 443/tcp >/dev/null
 ufw allow 443/udp >/dev/null
+if [[ -n "${HY2_HOP_RANGE}" ]]; then
+  ufw allow "${HY2_HOP_RANGE}/udp" comment 'hy2-port-hopping' >/dev/null
+fi
 ufw --force enable
 ufw status numbered
 
